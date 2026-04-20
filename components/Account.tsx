@@ -2,16 +2,25 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { StyleSheet, View, Alert, Text, TextInput, TouchableOpacity } from 'react-native'
 import Avatar from './Avatar'
+import { FlashList } from "@shopify/flash-list";
 
 export default function Account({ userId, email }: { userId: string; email?: string }) {
   const [loading, setLoading] = useState(true)
   const [username, setUsername] = useState('')
   const [website, setWebsite] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
+  const [users, setUsers] = useState<{id: string}[]>([])
 
   useEffect(() => {
     if (userId) getProfile()
+    if (userId) getAllUsers()
   }, [userId])
+
+  async function getAllUsers() {
+    const {data, error} = await supabase.from('profiles').select('id')
+    if (error) console.log(error?.message)
+    setUsers(data ?? [])
+  }
 
   async function getProfile() {
     try {
@@ -78,8 +87,9 @@ export default function Account({ userId, email }: { userId: string; email?: str
         }}
       />
 
+
       <Text style={styles.label}>Email</Text>
-      <TextInput style={styles.input} value={email} editable={false} />
+      <TextInput style={styles.input} value={email ?? ''} editable={false} />
 
       <Text style={styles.label}>Username</Text>
       <TextInput
@@ -111,6 +121,16 @@ export default function Account({ userId, email }: { userId: string; email?: str
       >
         <Text style={styles.buttonText}>Sign Out</Text>
       </TouchableOpacity>
+
+      {users.map((u) => (
+        <Text key={u.id} style={{ color: 'black' }}>
+          {u.id}
+        </Text>
+      ))}
+
+      <Text>Total users: {users.length}</Text>
+
+
     </View>
   )
 }
