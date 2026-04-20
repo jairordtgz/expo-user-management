@@ -1,20 +1,34 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import 'react-native-url-polyfill/auto'
+import { useState, useEffect } from 'react'
+import { supabase } from './lib/supabase'
+import Auth from './components/Auth'
+import Account from './components/Account'
+import { View } from 'react-native'
 
 export default function App() {
-  return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
-  );
-}
+  const [userId, setUserId] = useState<string | null>(null)
+  const [email, setEmail] = useState<string | undefined>(undefined)
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+  useEffect(() => {
+    supabase.auth.getClaims().then(({ data }) => {
+      if (data?.claims) {
+        setUserId(data.claims.sub as string)
+        setEmail(data.claims.email as string)
+      }
+    })
+
+    supabase.auth.onAuthStateChange(async () => {
+      const { data } = await supabase.auth.getClaims()
+
+      if (data?.claims) {
+        setUserId(data.claims.sub as string)
+        setEmail(data.claims.email as string)
+      } else {
+        setUserId(null)
+        setEmail(undefined)
+      }
+    })
+  }, [])
+
+  return <View>{userId ? <Account key={userId} userId={userId} email={email} /> : <Auth />}</View>
+}
